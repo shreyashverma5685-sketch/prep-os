@@ -1,17 +1,6 @@
-﻿import { useState, useEffect } from 'react';
+﻿import { useState } from 'react';
 import { PenTool, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-
-export const TOPICS = [
-  'Arrays', 'Strings', 'Hash Map', 'Two Pointers', 'Sliding Window',
-  'Binary Search', 'Trees', 'Graphs', 'Dynamic Programming',
-  'Heap / Priority Queue', 'Stack / Queue', 'Greedy', 'Bit Manipulation', 'Other'
-];
-
-export const MISTAKE_TYPES = [
-  'None', 'Syntax', 'Off-by-one', 'Edge Case',
-  'Time Limit Exceeded', 'Logic / Conceptual',
-  'Memory / Space', 'Misread Spec'
-];
+import { TOPICS, MISTAKE_TYPES } from '../constants/problems';
 
 export default function LogForm({ onProblemAdded, initialTopic }) {
   const getValidTopic = (topStr) => {
@@ -38,13 +27,6 @@ export default function LogForm({ onProblemAdded, initialTopic }) {
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-
-  useEffect(() => {
-    if (initialTopic) {
-      const valid = getValidTopic(initialTopic);
-      setFormData((prev) => ({ ...prev, topic: valid }));
-    }
-  }, [initialTopic]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
