@@ -1,3 +1,4 @@
+import { pluralize } from '../utils/format';
 
 const ActivityPanel = ({ consistency, loading }) => {
   if (loading) {
@@ -28,7 +29,7 @@ const ActivityPanel = ({ consistency, loading }) => {
         <div className="activity-stat-box highlight-box">
           <span className="stat-label">Current Streak</span>
           <span className="stat-value">{currentStreak} ??</span>
-          <span className="sub-stat">Best: {longestStreak} days</span>
+          <span className="sub-stat">Best: {pluralize(longestStreak, 'day')}</span>
         </div>
 
         <div className="activity-stat-box">

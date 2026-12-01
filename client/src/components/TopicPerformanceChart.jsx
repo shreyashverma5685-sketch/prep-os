@@ -1,4 +1,5 @@
 ﻿import { BarChart3 } from 'lucide-react';
+import { pluralize } from '../utils/format';
 
 export default function TopicPerformanceChart({ topics = [], loading = false }) {
   if (loading) {
@@ -42,7 +43,7 @@ export default function TopicPerformanceChart({ topics = [], loading = false }) 
                 <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{t.topic}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                    {t.solved_count} solved / {t.total_problems} attempts
+                    {t.solved_count} solved / {pluralize(t.total_problems, 'attempt')}
                   </span>
                   <span style={{ fontWeight: 700, color: barColor, minWidth: '45px', textAlign: 'right' }}>
                     {pct}%

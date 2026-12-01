@@ -1,13 +1,46 @@
-﻿import { useState, useMemo } from 'react';
-import { History, Filter, Search, RotateCcw, AlertCircle } from 'lucide-react';
-import { TOPICS } from './LogForm';
+﻿import { useState, useMemo, useRef } from 'react';
+import { History, Search, RotateCcw, AlertCircle, Trash2, Loader2, X } from 'lucide-react';
+import { TOPICS } from '../constants/problems';
+import { pluralize } from '../utils/format';
 
-export default function ProblemList({ problems = [], loading = false }) {
+export default function ProblemList({ problems = [], onDeleteProblem, loading = false }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedPlatform, setSelectedPlatform] = useState('All');
+  const [confirmTarget, setConfirmTarget] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const deleteLockRef = useRef(false);
+
+  const handleOpenConfirm = (prob) => {
+    if (deleteLockRef.current || deletingId === prob.id) return;
+    setDeleteError('');
+    setConfirmTarget(prob);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmTarget || deleteLockRef.current) return;
+    const target = confirmTarget;
+    deleteLockRef.current = true;
+    setConfirmTarget(null);
+    setDeleteError('');
+    setDeletingId(target.id);
+    try {
+      if (onDeleteProblem) {
+        await onDeleteProblem(target.id);
+      }
+    } catch (err) {
+      console.error('Error deleting problem:', err);
+      setDeleteError(
+        err?.message || `Failed to delete '${target.title || 'Untitled Problem'}' #${target.id}. Please try again.`
+      );
+    } finally {
+      deleteLockRef.current = false;
+      setDeletingId(null);
+    }
+  };
 
   // Extract unique platforms present in dataset
   const availablePlatforms = useMemo(() => {
@@ -116,6 +149,89 @@ export default function ProblemList({ problems = [], loading = false }) {
         )}
       </div>
 
+      {/* Delete Error Banner */}
+      {deleteError && (
+        <div
+          role="alert"
+          style={{
+            padding: '12px 16px',
+            background: 'var(--hard-bg)',
+            color: 'var(--hard-color)',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '16px',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px'
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertCircle size={18} />
+            {deleteError}
+          </span>
+          <button
+            type="button"
+            onClick={() => setDeleteError('')}
+            aria-label="Dismiss delete error"
+            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '2px', display: 'flex' }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* Confirm Delete Dialog */}
+      {confirmTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-confirm-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 1000
+          }}
+          onClick={() => setConfirmTarget(null)}
+        >
+          <div
+            className="card"
+            style={{ maxWidth: '440px', width: '100%', padding: '24px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="delete-confirm-title" style={{ margin: '0 0 8px', fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Confirm Problem Deletion
+            </h3>
+            <p style={{ margin: '0 0 20px', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              Delete &apos;{confirmTarget.title || 'Untitled Problem'}&apos; #{confirmTarget.id}? This also removes its scheduled revisions. This cannot be undone.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setConfirmTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                disabled={deletingId !== null}
+                onClick={handleConfirmDelete}
+              >
+                <Trash2 size={14} /> Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Filter & Search Bar */}
       <div style={{ padding: '16px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', marginBottom: '20px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
@@ -208,10 +324,12 @@ export default function ProblemList({ problems = [], loading = false }) {
                 <th>Confidence</th>
                 <th>Mistake Tag</th>
                 <th>Date Logged</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredProblems.map((prob) => {
+                const isDeleting = deletingId === prob.id;
                 const diffClass =
                   prob.difficulty === 'Easy'
                     ? 'badge-easy'
@@ -227,7 +345,7 @@ export default function ProblemList({ problems = [], loading = false }) {
                     : 'badge-review';
 
                 return (
-                  <tr key={prob.id}>
+                  <tr key={prob.id} style={isDeleting ? { opacity: 0.6 } : undefined}>
                     <td style={{ color: 'var(--text-muted)', fontWeight: 600 }}>#{prob.id}</td>
                     <td>
                       <strong>{prob.title || 'Untitled Problem'}</strong>
@@ -248,7 +366,7 @@ export default function ProblemList({ problems = [], loading = false }) {
                     <td>
                       <span className={`badge ${diffClass}`}>{prob.difficulty || 'Medium'}</span>
                     </td>
-                    <td>{prob.time_taken_min} mins</td>
+                    <td>{pluralize(prob.time_taken_min, 'min')}</td>
                     <td>
                       <span className={`badge ${statusClass}`}>{prob.status}</span>
                     </td>
@@ -268,6 +386,29 @@ export default function ProblemList({ problems = [], loading = false }) {
                     </td>
                     <td style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                       {prob.date_logged ? prob.date_logged.split('T')[0] : 'Today'}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary"
+                        disabled={isDeleting || deletingId !== null}
+                        onClick={() => handleOpenConfirm(prob)}
+                        aria-label={`Delete ${prob.title || 'Untitled Problem'} #${prob.id}`}
+                        title="Delete problem"
+                        style={{
+                          color: 'var(--hard-color)',
+                          padding: '6px 8px',
+                          minWidth: isDeleting ? '90px' : undefined
+                        }}
+                      >
+                        {isDeleting ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" /> Deleting...
+                          </>
+                        ) : (
+                          <Trash2 size={14} />
+                        )}
+                      </button>
                     </td>
                   </tr>
                 );

@@ -1,7 +1,15 @@
 ﻿import { useState } from 'react';
-import { RotateCcw, CheckCircle2, AlertTriangle, Loader2, Sparkles } from 'lucide-react';
+import { RotateCcw, CheckCircle2, AlertTriangle, Loader2, ArrowRight } from 'lucide-react';
+import { pluralWord } from '../utils/format';
 
-export default function RevisionPanel({ revisions = [], onCompleteRevision, loading }) {
+export default function RevisionPanel({
+  revisions = [],
+  onCompleteRevision,
+  loading,
+  title = 'Spaced Revisions Queue',
+  maxItems = null,
+  onViewAll = null
+}) {
   const [pendingId, setPendingId] = useState(null);
   const [pendingOutcome, setPendingOutcome] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -37,13 +45,14 @@ export default function RevisionPanel({ revisions = [], onCompleteRevision, load
   }
 
   const overdueCount = revisions.filter((r) => r.overdue_days > 0).length;
+  const visibleRevisions = maxItems ? revisions.slice(0, maxItems) : revisions;
 
   return (
     <div className="card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <RotateCcw size={20} style={{ color: 'var(--accent-primary)' }} />
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 600, margin: 0 }}>Spaced Revisions Queue</h2>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 600, margin: 0 }}>{title}</h2>
         </div>
         <div style={{ display: 'flex', gap: '6px' }}>
           {overdueCount > 0 && (
@@ -52,7 +61,7 @@ export default function RevisionPanel({ revisions = [], onCompleteRevision, load
             </span>
           )}
           <span className="badge" style={{ backgroundColor: revisions.length > 0 ? 'var(--accent-light)' : 'var(--easy-bg)', color: revisions.length > 0 ? 'var(--accent-primary)' : 'var(--easy-color)', fontWeight: 700 }}>
-            {revisions.length} Total Due
+            {revisions.length} {maxItems ? 'Due' : 'Total Due'}
           </span>
         </div>
       </div>
@@ -72,13 +81,13 @@ export default function RevisionPanel({ revisions = [], onCompleteRevision, load
           <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--easy-color)', margin: '0 0 6px' }}>
             All Caught Up! No Revisions Due Today
           </h3>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: '460px', margin: '0 auto' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: '460px', margin: '0 auto' }}>
             Your spaced repetition queue automatically schedules reviews when confidence is low or mistakes occur. Check back tomorrow!
           </p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {revisions.map((rev) => {
+          {visibleRevisions.map((rev) => {
             const isBusy = pendingId === rev.revision_id;
             const diffClass =
               rev.difficulty === 'Easy' ? 'badge-easy' : rev.difficulty === 'Medium' ? 'badge-medium' : 'badge-hard';
@@ -88,7 +97,7 @@ export default function RevisionPanel({ revisions = [], onCompleteRevision, load
                 key={rev.revision_id}
                 style={{
                   display: 'flex',
-                  justify: 'space-between',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '16px',
                   background: rev.overdue_days > 0 ? '#fff5f5' : 'var(--bg-subtle)',
@@ -98,7 +107,7 @@ export default function RevisionPanel({ revisions = [], onCompleteRevision, load
                   flexWrap: 'wrap'
                 }}
               >
-                <div style={{ flex: 1, minWidth: '220px' }}>
+                <div style={{ flex: 1, minWidth: 'min(220px, 100%)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
                     <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {rev.title || `Problem #${rev.problem_id}`}
@@ -116,11 +125,13 @@ export default function RevisionPanel({ revisions = [], onCompleteRevision, load
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                     <span>Topic: <strong>{rev.topic}</strong></span>
                     {rev.subtopic && <span>• Pattern: <strong>{rev.subtopic}</strong></span>}
                     <span>• Stage: <strong>Stage {rev.interval_stage}</strong></span>
-                    {rev.confidence && <span>• Confidence: <strong>{rev.confidence}/5</strong></span>}
+                    {rev.confidence !== null && rev.confidence !== undefined && rev.confidence > 0 && (
+                      <span>• Confidence: <strong>{rev.confidence}/5</strong></span>
+                    )}
                   </div>
                 </div>
 
@@ -160,6 +171,15 @@ export default function RevisionPanel({ revisions = [], onCompleteRevision, load
               </div>
             );
           })}
+          {maxItems && revisions.length > maxItems && onViewAll && (
+            <button
+              className="btn btn-secondary btn-sm"
+              style={{ width: '100%', marginTop: '4px' }}
+              onClick={onViewAll}
+            >
+              View all {revisions.length} due {pluralWord(revisions.length, 'revision')} <ArrowRight size={14} />
+            </button>
+          )}
         </div>
       )}
     </div>

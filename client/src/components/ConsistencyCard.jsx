@@ -1,4 +1,6 @@
-﻿export default function ConsistencyCard({ consistency = null, loading = false }) {
+﻿import { pluralize } from '../utils/format';
+
+export default function ConsistencyCard({ consistency = null, loading = false }) {
   if (loading || !consistency) {
     return (
       <div className="card loading-card">
@@ -23,14 +25,14 @@
       <div className="stats-grid">
         <div className="stat-box">
           <div className="stat-value" style={{ color: '#f59e0b' }}>
-            🔥 {current_streak} {current_streak === 1 ? 'day' : 'days'}
+            🔥 {pluralize(current_streak, 'day')}
           </div>
           <div className="stat-label">Current Streak</div>
         </div>
 
         <div className="stat-box">
           <div className="stat-value" style={{ color: '#10b981' }}>
-            🏆 {longest_streak} {longest_streak === 1 ? 'day' : 'days'}
+            🏆 {pluralize(longest_streak, 'day')}
           </div>
           <div className="stat-label">Longest Streak</div>
         </div>

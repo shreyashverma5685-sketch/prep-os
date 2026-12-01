@@ -1,4 +1,9 @@
 ﻿import { AlertCircle } from 'lucide-react';
+import { pluralize } from '../utils/format';
+
+function formatConfidence(value) {
+  return value !== null && value !== undefined && Number(value) > 0 ? `${value}/5` : 'N/A';
+}
 
 export default function MistakeBreakdown({ mistakeStats = null, loading = false }) {
   if (loading) {
@@ -35,7 +40,7 @@ export default function MistakeBreakdown({ mistakeStats = null, loading = false 
             {top_mistake_reason !== 'None' ? top_mistake_reason : 'No Mistakes Logged Yet'}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-            {total_mistakes_logged} total mistakes flagged in practice
+            {pluralize(total_mistakes_logged, 'logged mistake')} flagged in practice
           </div>
         </div>
 
@@ -48,7 +53,7 @@ export default function MistakeBreakdown({ mistakeStats = null, loading = false 
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
             {weak_topics.length > 0
-              ? `Avg confidence: ${weak_topics[0].avg_confidence !== null && weak_topics[0].avg_confidence !== undefined ? `${weak_topics[0].avg_confidence}/5` : 'N/A'} (${weak_topics[0].total_problems} attempts)`
+              ? `Avg confidence: ${formatConfidence(weak_topics[0].avg_confidence)} (${pluralize(weak_topics[0].total_problems, 'attempt')})`
               : 'Log problems to calculate focus recommendations'}
           </div>
         </div>
@@ -93,7 +98,7 @@ export default function MistakeBreakdown({ mistakeStats = null, loading = false 
                   <tr key={t.topic}>
                     <td><strong>{t.topic}</strong></td>
                     <td>{t.total_problems}</td>
-                    <td>{t.avg_confidence !== null && t.avg_confidence !== undefined ? `${t.avg_confidence}/5` : 'N/A'}</td>
+                    <td>{formatConfidence(t.avg_confidence)}</td>
                     <td>
                       {t.mistake_count > 0 ? (
                         <span className="badge badge-review">{t.mistake_count}</span>

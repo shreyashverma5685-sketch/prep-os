@@ -1,10 +1,16 @@
 ﻿import { useNavigate } from 'react-router-dom';
-import { Target, RotateCcw, Flame, History, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
+import { Flame, History, ArrowRight } from 'lucide-react';
 import FocusCard from '../components/FocusCard';
+import RevisionPanel from '../components/RevisionPanel';
+import ErrorState from '../components/ErrorState';
+import { pluralize } from '../utils/format';
 
 export default function OverviewPage({
   plan,
   loading,
+  error,
+  retrying,
+  onRetry,
   problems = [],
   consistency,
   handleCompleteRevision
@@ -18,66 +24,32 @@ export default function OverviewPage({
   const totalActive = consistency?.total_active_days || 0;
   const last7 = consistency?.last_7_days_count || 0;
 
+  if (!loading && error?.allFailed) {
+    return (
+      <div className="dashboard-layout">
+        <ErrorState message={error.message} onRetry={onRetry} retrying={retrying} />
+      </div>
+    );
+  }
+
   return (
     <div className="dashboard-layout">
+      {!loading && error && (
+        <ErrorState variant="banner" message={error.message} onRetry={onRetry} retrying={retrying} />
+      )}
       {/* Today's Focus Section */}
       <FocusCard plan={plan} loading={loading} />
 
       <div className="grid-2col">
         {/* Revisions Due Today Concise Summary */}
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <RotateCcw size={18} style={{ color: 'var(--accent-primary)' }} />
-              Revisions Due Today
-            </h2>
-            <span className="badge" style={{ backgroundColor: revisionsDue.length > 0 ? 'var(--hard-bg)' : 'var(--easy-bg)', color: revisionsDue.length > 0 ? 'var(--hard-color)' : 'var(--easy-color)', fontWeight: 700 }}>
-              {revisionsDue.length} Due
-            </span>
-          </div>
-
-          {loading ? (
-            <div className="skeleton-line" style={{ width: '100%', height: '48px' }}></div>
-          ) : revisionsDue.length === 0 ? (
-            <div className="empty-state" style={{ padding: '20px' }}>
-              <CheckCircle2 size={24} style={{ color: 'var(--easy-color)', marginBottom: '8px' }} />
-              <p style={{ margin: 0, fontWeight: 600, color: 'var(--easy-color)' }}>All caught up! No revisions due today.</p>
-              <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Spaced repetition automatically schedules reviews based on memory decay.
-              </p>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {revisionsDue.slice(0, 3).map((rev) => (
-                <div key={rev.revision_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
-                  <div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{rev.title || `Problem #${rev.problem_id}`}</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', gap: '8px', marginTop: '2px' }}>
-                      <span>{rev.topic}</span>
-                      <span>•</span>
-                      <span>Stage {rev.interval_stage}</span>
-                    </div>
-                  </div>
-                  <button
-                    className="btn btn-sm btn-success"
-                    onClick={() => handleCompleteRevision && handleCompleteRevision(rev.revision_id, 'success')}
-                  >
-                    Done
-                  </button>
-                </div>
-              ))}
-              {revisionsDue.length > 3 && (
-                <button
-                  className="btn btn-secondary btn-sm"
-                  style={{ width: '100%', marginTop: '4px' }}
-                  onClick={() => navigate('/revisions')}
-                >
-                  View all {revisionsDue.length} due revisions <ArrowRight size={14} />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        <RevisionPanel
+          revisions={revisionsDue}
+          onCompleteRevision={handleCompleteRevision}
+          loading={loading}
+          title="Revisions Due Today"
+          maxItems={3}
+          onViewAll={() => navigate('/revisions')}
+        />
 
         {/* Compact Activity Summary */}
         <div className="card">
@@ -91,21 +63,21 @@ export default function OverviewPage({
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(130px, 100%), 1fr))', gap: '12px' }}>
             <div style={{ padding: '14px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-sm)' }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>Current Streak</div>
               <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--medium-color)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
+                {pluralize(currentStreak, 'day')}
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                Best: {longestStreak} days
+                Best: {pluralize(longestStreak, 'day')}
               </div>
             </div>
 
             <div style={{ padding: '14px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-sm)' }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>Last 7 Days</div>
               <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--accent-primary)', marginTop: '2px' }}>
-                {last7} problems
+                {pluralize(last7, 'attempt')}
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                 Active days: {totalActive}
@@ -167,7 +139,7 @@ export default function OverviewPage({
                       <td>
                         <span className={`badge ${statusClass}`}>{p.status}</span>
                       </td>
-                      <td>{p.time_taken_min} mins</td>
+                      <td>{pluralize(p.time_taken_min, 'min')}</td>
                     </tr>
                   );
                 })}
