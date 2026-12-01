@@ -1,4 +1,5 @@
 ﻿import { Layers, TrendingDown, Clock } from 'lucide-react';
+import { pluralize } from '../utils/format';
 
 export default function ProblemHistoryGroups({ groups = [], loading = false }) {
   if (loading) {
@@ -69,7 +70,7 @@ export default function ProblemHistoryGroups({ groups = [], loading = false }) {
                 </span>
               ) : (
                 <span className="badge badge-medium" style={{ fontWeight: 600 }}>
-                  {g.attempt_count} attempts
+                  {pluralize(g.attempt_count, 'attempt')}
                 </span>
               )}
             </div>

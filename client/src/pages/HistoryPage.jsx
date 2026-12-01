@@ -1,10 +1,22 @@
 ﻿import { History } from 'lucide-react';
 import ProblemHistoryGroups from '../components/ProblemHistoryGroups';
 import ProblemList from '../components/ProblemList';
+import ErrorState from '../components/ErrorState';
 
-export default function HistoryPage({ historyGroups, problems, loading }) {
+export default function HistoryPage({ historyGroups, problems, onDeleteProblem, loading, error, retrying, onRetry }) {
+  if (!loading && error?.allFailed) {
+    return (
+      <div className="dashboard-layout">
+        <ErrorState message={error.message} onRetry={onRetry} retrying={retrying} />
+      </div>
+    );
+  }
+
   return (
     <div className="dashboard-layout">
+      {!loading && error && (
+        <ErrorState variant="banner" message={error.message} onRetry={onRetry} retrying={retrying} />
+      )}
       {/* Header Banner */}
       <div className="card" style={{ padding: '20px 24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <div style={{ padding: '10px', background: 'var(--accent-light)', color: 'var(--accent-primary)', borderRadius: 'var(--radius-md)' }}>
@@ -22,7 +34,7 @@ export default function HistoryPage({ historyGroups, problems, loading }) {
       <ProblemHistoryGroups groups={historyGroups?.groups || []} loading={loading} />
 
       {/* Complete Log Table with Interactive Filters */}
-      <ProblemList problems={problems} loading={loading} />
+      <ProblemList problems={problems} onDeleteProblem={onDeleteProblem} loading={loading} />
     </div>
   );
 }

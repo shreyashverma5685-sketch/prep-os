@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI
+﻿from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timedelta
 from typing import Literal
@@ -14,6 +14,8 @@ from scheduler import (
     auto_schedule_problem_if_needed,
     schedule_revision,
     get_due_revisions,
+    get_upcoming_revisions,
+    get_revision_history,
     complete_revision
 )
 
@@ -70,6 +72,35 @@ def list_problems():
     conn.close()
 
     return [dict(row) for row in rows]
+
+
+@app.delete("/problems/{problem_id}")
+def delete_problem(problem_id: int):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM problems WHERE id = ?", (problem_id,))
+        if not cursor.fetchone():
+            raise HTTPException(status_code=404, detail=f"Problem #{problem_id} not found")
+
+        cursor.execute("DELETE FROM revisions WHERE problem_id = ?", (problem_id,))
+        revisions_deleted = cursor.rowcount
+        cursor.execute("DELETE FROM problems WHERE id = ?", (problem_id,))
+        conn.commit()
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    return {
+        "deleted": True,
+        "problem_id": problem_id,
+        "revisions_deleted": revisions_deleted
+    }
 
 
 @app.get("/stats/summary")
@@ -336,6 +367,16 @@ def list_due_revisions():
     return {"revisions_due": get_due_revisions()}
 
 
+@app.get("/revisions/upcoming")
+def list_upcoming_revisions():
+    return {"upcoming_revisions": get_upcoming_revisions()}
+
+
+@app.get("/revisions/history")
+def list_revision_history():
+    return {"revision_history": get_revision_history()}
+
+
 @app.post("/revisions/{revision_id}/complete")
 def complete_problem_revision(revision_id: int, outcome: Literal["success", "struggled"] = "success"):
     return complete_revision(revision_id, outcome)
@@ -355,9 +396,11 @@ def generate_daily_plan():
         if top_topic.get("avg_confidence") is not None and top_topic["avg_confidence"] < 3.5:
             reason_parts.append(f"Low confidence rating ({top_topic['avg_confidence']}/5)")
         if top_topic.get("mistake_count", 0) > 0:
-            reason_parts.append(f"{top_topic['mistake_count']} logged mistakes requiring review")
+            mc = top_topic["mistake_count"]
+            reason_parts.append(f"{mc} logged {'mistake' if mc == 1 else 'mistakes'} requiring review")
         if top_topic.get("days_since_practice", 0) > 7:
-            reason_parts.append(f"{top_topic['days_since_practice']} days since last practice")
+            dsp = top_topic["days_since_practice"]
+            reason_parts.append(f"{dsp} {'day' if dsp == 1 else 'days'} since last practice")
         
         reason = " | ".join(reason_parts) if reason_parts else "Highest calculated weakness priority"
         

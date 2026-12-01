@@ -5,3 +5,6 @@ venv/
 .env
 node_modules/
 server/scratch/
+server/prep_os.db.bak
+presentation/
+Prep_OS_Project_Presentation.pptx

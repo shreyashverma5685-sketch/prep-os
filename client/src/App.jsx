@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout';
 import OverviewPage from './pages/OverviewPage';
@@ -15,52 +15,104 @@ function App() {
   const [consistency, setConsistency] = useState(null);
   const [mistakeStats, setMistakeStats] = useState(null);
   const [plan, setPlan] = useState(null);
+  const [upcomingRevisions, setUpcomingRevisions] = useState([]);
+  const [revisionHistory, setRevisionHistory] = useState([]);
   const [topicPerformance, setTopicPerformance] = useState(null);
   const [historyGroups, setHistoryGroups] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [retrying, setRetrying] = useState(false);
+  const [error, setError] = useState(null);
   const [formKey, setFormKey] = useState(0);
+  const requestSeqRef = useRef(0);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const data = await apiService.getAllDashboardData();
-      setProblems(data.problems);
-      setSummary(data.summary);
-      setConsistency(data.consistency);
-      setMistakeStats(data.mistakeStats);
-      setPlan(data.plan);
-      setTopicPerformance(data.topicPerformance);
-      setHistoryGroups(data.historyGroups);
-    } catch (err) {
-      console.error('Error fetching dashboard data:', err);
-    } finally {
-      setLoading(false);
+  const applyDashboardData = useCallback((data) => {
+    setProblems(data.problems);
+    setSummary(data.summary);
+    setConsistency(data.consistency);
+    setMistakeStats(data.mistakeStats);
+    setPlan(data.plan);
+    setUpcomingRevisions(data.upcomingRevisions?.upcoming_revisions || []);
+    setRevisionHistory(data.revisionHistory?.revision_history || []);
+    setTopicPerformance(data.topicPerformance);
+    setHistoryGroups(data.historyGroups);
+    if (data.errors.length > 0) {
+      setError({
+        message: data.errors[0].message,
+        allFailed: data.allFailed
+      });
+    } else {
+      setError(null);
     }
-  };
-
-  useEffect(() => {
-    fetchData();
   }, []);
 
-  const handleProblemAdded = async (formData) => {
+  const fetchData = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     try {
-      await apiService.addProblem(formData);
-      await fetchData();
-      setFormKey((prev) => prev + 1);
+      const data = await apiService.getAllDashboardData();
+      if (seq !== requestSeqRef.current) return;
+      applyDashboardData(data);
     } catch (err) {
-      console.error('Error adding problem:', err);
-      alert('Failed to save problem to server.');
+      if (seq !== requestSeqRef.current) return;
+      console.error('Error fetching dashboard data:', err);
+      setError({
+        message: err?.message || 'Failed to load dashboard data.',
+        allFailed: true
+      });
+    } finally {
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+        setRetrying(false);
+      }
     }
+  }, [applyDashboardData]);
+
+  useEffect(() => {
+    let active = true;
+    const seq = ++requestSeqRef.current;
+    (async () => {
+      try {
+        const data = await apiService.getAllDashboardData();
+        if (active && seq === requestSeqRef.current) {
+          applyDashboardData(data);
+        }
+      } catch (err) {
+        console.error('Error fetching dashboard data:', err);
+        if (active && seq === requestSeqRef.current) {
+          setError({
+            message: err?.message || 'Failed to load dashboard data.',
+            allFailed: true
+          });
+        }
+      } finally {
+        if (active && seq === requestSeqRef.current) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [applyDashboardData]);
+
+  const handleRetry = async () => {
+    setRetrying(true);
+    await fetchData();
+  };
+
+  const handleProblemAdded = async (formData) => {
+    await apiService.addProblem(formData);
+    await fetchData();
+    setFormKey((prev) => prev + 1);
   };
 
   const handleCompleteRevision = async (revisionId, outcome = 'success') => {
-    try {
-      await apiService.completeRevision(revisionId, outcome);
-      await fetchData();
-    } catch (err) {
-      console.error('Error completing revision:', err);
-      alert('Failed to complete revision.');
-    }
+    await apiService.completeRevision(revisionId, outcome);
+    await fetchData();
+  };
+
+  const handleDeleteProblem = async (problemId) => {
+    await apiService.deleteProblem(problemId);
+    await fetchData();
   };
 
   return (
@@ -73,6 +125,9 @@ function App() {
               <OverviewPage
                 plan={plan}
                 loading={loading}
+                error={error}
+                retrying={retrying}
+                onRetry={handleRetry}
                 problems={problems}
                 summary={summary}
                 consistency={consistency}
@@ -92,6 +147,9 @@ function App() {
                 onProblemAdded={handleProblemAdded}
                 problems={problems}
                 loading={loading}
+                error={error}
+                retrying={retrying}
+                onRetry={handleRetry}
               />
             }
           />
@@ -104,6 +162,9 @@ function App() {
                 mistakeStats={mistakeStats}
                 topicPerformance={topicPerformance}
                 loading={loading}
+                error={error}
+                retrying={retrying}
+                onRetry={handleRetry}
               />
             }
           />
@@ -112,8 +173,13 @@ function App() {
             element={
               <RevisionsPage
                 plan={plan}
+                upcomingRevisions={upcomingRevisions}
+                revisionHistory={revisionHistory}
                 onCompleteRevision={handleCompleteRevision}
                 loading={loading}
+                error={error}
+                retrying={retrying}
+                onRetry={handleRetry}
               />
             }
           />
@@ -123,7 +189,11 @@ function App() {
               <HistoryPage
                 historyGroups={historyGroups}
                 problems={problems}
+                onDeleteProblem={handleDeleteProblem}
                 loading={loading}
+                error={error}
+                retrying={retrying}
+                onRetry={handleRetry}
               />
             }
           />

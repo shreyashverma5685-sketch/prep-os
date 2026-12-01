@@ -1,4 +1,5 @@
 ﻿import { Target, Flame, TrendingUp, TrendingDown, Award } from 'lucide-react';
+import { pluralWord } from '../utils/format';
 
 export default function StatsSummary({ summary = null, consistency = null, loading = false }) {
   if (loading) {
@@ -53,7 +54,7 @@ export default function StatsSummary({ summary = null, consistency = null, loadi
               Practice Volume
             </div>
             <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '4px' }}>
-              {totalProblems} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-secondary)' }}>attempts</span>
+              {totalProblems} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-secondary)' }}>{pluralWord(totalProblems, 'attempt')}</span>
             </div>
           </div>
           <div style={{ padding: '8px', background: 'var(--accent-light)', color: 'var(--accent-primary)', borderRadius: 'var(--radius-sm)' }}>

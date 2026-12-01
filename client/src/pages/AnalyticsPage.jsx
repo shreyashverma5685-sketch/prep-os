@@ -2,10 +2,22 @@
 import StatsSummary from '../components/StatsSummary';
 import TopicPerformanceChart from '../components/TopicPerformanceChart';
 import MistakeBreakdown from '../components/MistakeBreakdown';
+import ErrorState from '../components/ErrorState';
 
-export default function AnalyticsPage({ summary, consistency, mistakeStats, topicPerformance, loading }) {
+export default function AnalyticsPage({ summary, consistency, mistakeStats, topicPerformance, loading, error, retrying, onRetry }) {
+  if (!loading && error?.allFailed) {
+    return (
+      <div className="dashboard-layout">
+        <ErrorState message={error.message} onRetry={onRetry} retrying={retrying} />
+      </div>
+    );
+  }
+
   return (
     <div className="dashboard-layout">
+      {!loading && error && (
+        <ErrorState variant="banner" message={error.message} onRetry={onRetry} retrying={retrying} />
+      )}
       {/* Header Banner */}
       <div className="card" style={{ padding: '20px 24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <div style={{ padding: '10px', background: 'var(--accent-light)', color: 'var(--accent-primary)', borderRadius: 'var(--radius-md)' }}>

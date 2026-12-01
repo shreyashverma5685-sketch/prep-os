@@ -1,4 +1,5 @@
 ﻿import pytest
+import db
 
 def test_create_problem_valid(client):
     payload = {
@@ -80,3 +81,62 @@ def test_problem_history_groups(client):
     assert group["first_attempt_time"] == 25
     assert group["latest_attempt_time"] == 10
     assert group["improvement_min"] == 15
+
+
+def test_delete_problem_removes_problem_and_revisions_only(client):
+    # Create two problems that each trigger auto-scheduled revisions
+    res1 = client.post("/problems", json={
+        "title": "Two Sum",
+        "topic": "Arrays",
+        "difficulty": "Easy",
+        "time_taken_min": 20,
+        "status": "Attempted",
+        "confidence": 2
+    })
+    res2 = client.post("/problems", json={
+        "title": "Valid Parentheses",
+        "topic": "Stack / Queue",
+        "difficulty": "Easy",
+        "time_taken_min": 15,
+        "status": "Attempted",
+        "confidence": 2
+    })
+    prob1_id = res1.json()["id"]
+    prob2_id = res2.json()["id"]
+
+    # Add a second revision for prob1 to ensure all revisions for that problem are deleted
+    client.post(f"/revisions/schedule/{prob1_id}?interval_stage=1")
+
+    conn = db.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT COUNT(*) FROM revisions WHERE problem_id = ?", (prob1_id,))
+    assert c.fetchone()[0] == 2
+    c.execute("SELECT COUNT(*) FROM revisions WHERE problem_id = ?", (prob2_id,))
+    assert c.fetchone()[0] == 1
+    conn.close()
+
+    # Delete problem 1
+    del_res = client.delete(f"/problems/{prob1_id}")
+    assert del_res.status_code == 200
+    del_data = del_res.json()
+    assert del_data["deleted"] is True
+    assert del_data["problem_id"] == prob1_id
+    assert del_data["revisions_deleted"] == 2
+
+    # Problem 1 is gone, Problem 2 remains
+    problems = client.get("/problems").json()
+    assert [p["id"] for p in problems] == [prob2_id]
+
+    # Problem 1 revisions are gone, Problem 2 revisions are untouched
+    conn = db.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT COUNT(*) FROM revisions WHERE problem_id = ?", (prob1_id,))
+    assert c.fetchone()[0] == 0
+    c.execute("SELECT COUNT(*) FROM revisions WHERE problem_id = ?", (prob2_id,))
+    assert c.fetchone()[0] == 1
+    conn.close()
+
+
+def test_delete_problem_missing_id_returns_404(client):
+    res = client.delete("/problems/999999")
+    assert res.status_code == 404
