@@ -97,6 +97,57 @@ def get_due_revisions() -> List[Dict[str, Any]]:
     return result
 
 
+def get_upcoming_revisions() -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    today = datetime.now().date()
+    today_str = today.strftime('%Y-%m-%d')
+
+    cursor.execute("""
+        SELECT r.id as revision_id, r.problem_id, r.due_date, r.interval_stage,
+               p.title, p.topic, p.subtopic, p.difficulty
+        FROM revisions r
+        JOIN problems p ON r.problem_id = p.id
+        WHERE r.completed = 0 AND r.due_date > ?
+        ORDER BY r.due_date ASC, r.id ASC
+    """, (today_str,))
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    result = []
+    for row in rows:
+        item = dict(row)
+        try:
+            due_d = datetime.strptime(item["due_date"], '%Y-%m-%d').date()
+            days_until = (due_d - today).days
+        except Exception:
+            days_until = 0
+        item["days_until"] = days_until
+        result.append(item)
+
+    return result
+
+
+def get_revision_history() -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT r.id as revision_id, r.problem_id, r.due_date, r.interval_stage,
+               r.completed_at, r.outcome,
+               p.title, p.topic
+        FROM revisions r
+        JOIN problems p ON r.problem_id = p.id
+        WHERE r.completed = 1
+        ORDER BY r.completed_at DESC, r.due_date DESC, r.id DESC
+    """)
+
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+
 def complete_revision(revision_id: int, outcome: str = "success") -> Dict[str, Any]:
     """
     Marks a revision as done and schedules the next one.
@@ -113,7 +164,11 @@ def complete_revision(revision_id: int, outcome: str = "success") -> Dict[str, A
         return {"error": "Revision not found"}
 
     rev = dict(row)
-    cursor.execute("UPDATE revisions SET completed = 1 WHERE id = ?", (revision_id,))
+    completed_at = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
+    cursor.execute(
+        "UPDATE revisions SET completed = 1, completed_at = ?, outcome = ? WHERE id = ?",
+        (completed_at, outcome, revision_id)
+    )
 
     if outcome == "struggled":
         next_stage = 0

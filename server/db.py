@@ -48,9 +48,19 @@ def init_db():
             due_date TEXT NOT NULL,
             interval_stage INTEGER DEFAULT 0,
             completed INTEGER DEFAULT 0,
+            completed_at TEXT,
+            outcome TEXT,
             FOREIGN KEY (problem_id) REFERENCES problems (id)
         )
     """)
+
+    # Idempotent migration for existing databases missing new revision columns
+    cursor.execute("PRAGMA table_info(revisions)")
+    existing_columns = {row[1] for row in cursor.fetchall()}
+    if "completed_at" not in existing_columns:
+        cursor.execute("ALTER TABLE revisions ADD COLUMN completed_at TEXT")
+    if "outcome" not in existing_columns:
+        cursor.execute("ALTER TABLE revisions ADD COLUMN outcome TEXT")
 
     conn.commit()
     conn.close()
