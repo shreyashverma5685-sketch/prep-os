@@ -1,8 +1,10 @@
-﻿from fastapi import FastAPI, HTTPException
+﻿import os
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timedelta
 from typing import Literal
 from db import get_connection, init_db
+from seed import seed
 from models import ProblemCreate, Problem
 from recommender import (
     calculate_2factor_topic_score,
@@ -21,15 +23,27 @@ from scheduler import (
 
 app = FastAPI()
 
+origins = [
+    o.strip().rstrip("/")
+    for o in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 init_db()
+
+if os.getenv("SEED_DEMO") == "1":
+    seed()
 
 
 @app.post("/problems", response_model=Problem)
