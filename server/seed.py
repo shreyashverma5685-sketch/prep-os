@@ -26,13 +26,13 @@ PROBLEMS = [
     ("Longest Substring Without Repeating", "LeetCode", "Strings", "Sliding Window", "Medium", 40, "Attempted", 2, 2, 2, "Logic / Conceptual", 5),
     ("Group Anagrams", "LeetCode", "Strings", "Hash Map", "Medium", 28, "Solved", 1, 4, 0, None, 6),
     ("Number of Islands", "LeetCode", "Graphs", "BFS / DFS", "Medium", 45, "Attempted", 2, 2, 1, "Off-by-one", 8),
-    ("Course Schedule", "LeetCode", "Graphs", "Topological Sort", "Medium", 50, "Review", 1, 2, 2, "Logic / Conceptual", 10),
+   ("Course Schedule", "LeetCode", "Graphs", "Topological Sort", "Medium", 50, "Review Needed", 1, 2, 2, "Logic / Conceptual", 10),
     ("Clone Graph", "LeetCode", "Graphs", "BFS / DFS", "Medium", 38, "Solved", 1, 3, 1, None, 12),
     ("Kth Largest Element in an Array", "LeetCode", "Heap / Priority Queue", "Top K", "Medium", 25, "Solved", 1, 4, 0, None, 14),
     ("Merge k Sorted Lists", "LeetCode", "Heap / Priority Queue", "K-way Merge", "Hard", 55, "Attempted", 3, 2, 3, "Time Limit Exceeded", 16),
     ("Watermelon", "Codeforces", "Arrays", "Math", "Easy", 8, "Solved", 1, 5, 0, None, 18),
     ("Theatre Square", "Codeforces", "Arrays", "Math", "Easy", 14, "Solved", 1, 4, 0, "Syntax", 20),
-    ("Word Break", "LeetCode", "Strings", "DP", "Medium", 48, "Review", 2, 2, 2, "Misread Spec", 22),
+    ("Word Break", "LeetCode", "Strings", "DP", "Medium", 48, "Review Needed", 2, 2, 2, "Misread Spec", 22),
     ("Rotate Array", "LeetCode", "Arrays", "Two Pointer", "Medium", 22, "Solved", 1, 4, 0, None, 25),
 ]
 
